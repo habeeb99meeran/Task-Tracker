@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Pro - Work Performance Tracker</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: rgba(255,255,255,0.82);
+      --panel-solid: #ffffff;
+      --text: #172033;
+      --muted: #657188;
+      --border: rgba(148,163,184,0.25);
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --danger: #dc2626;
+      --purple: #7c3aed;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      --radius: 22px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1220;
+      --panel: rgba(20,28,45,0.78);
+      --panel-solid: #151d31;
+      --text: #edf2ff;
+      --muted: #9aa7bd;
+      --border: rgba(148,163,184,0.18);
+      --primary: #60a5fa;
+      --primary-dark: #3b82f6;
+      --shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.17), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(124,58,237,.15), transparent 28%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+    aside {
+      position: sticky; top: 0; height: 100vh; padding: 24px;
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      background: var(--panel);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      display: grid; place-items: center; color: white; font-weight: 900;
+      box-shadow: 0 12px 30px rgba(37,99,235,.25);
+    }
+    .brand h1 { font-size: 20px; margin: 0; letter-spacing: -0.04em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+
+    .nav { display: grid; gap: 8px; }
+    .nav button {
+      border: 0; background: transparent; color: var(--muted); text-align: left;
+      padding: 13px 14px; border-radius: 15px; cursor: pointer; font-weight: 700;
+      display: flex; align-items: center; gap: 10px; font-size: 14px;
+    }
+    .nav button.active, .nav button:hover { background: rgba(37,99,235,.12); color: var(--primary); }
+
+    .sidebar-card { margin-top: 24px; padding: 18px; border-radius: var(--radius); background: linear-gradient(135deg, rgba(37,99,235,.12), rgba(124,58,237,.12)); border: 1px solid var(--border); }
+    .sidebar-card h3 { margin: 0 0 8px; font-size: 15px; }
+    .sidebar-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    main { padding: 28px; overflow: hidden; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 24px; }
+    .headline h2 { margin: 0; font-size: clamp(24px, 3vw, 38px); letter-spacing: -0.06em; }
+    .headline p { margin: 7px 0 0; color: var(--muted); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    button, input, select, textarea { font: inherit; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel-solid); color: var(--text);
+      border-radius: 14px; padding: 11px 14px; cursor: pointer; font-weight: 800;
+      box-shadow: 0 8px 18px rgba(15,23,42,.05);
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-color: transparent; }
+    .btn.danger { color: white; background: var(--danger); border-color: transparent; }
+    .btn.small { padding: 8px 10px; font-size: 12px; border-radius: 11px; box-shadow: none; }
+
+    .grid { display: grid; gap: 18px; }
+    .stats { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); backdrop-filter: blur(18px);
+    }
+    .stat .label { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .stat .value { font-size: 34px; font-weight: 900; letter-spacing: -0.06em; margin-top: 8px; }
+    .stat .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .toolbar { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(140px, .7fr)); gap: 12px; margin: 20px 0; }
+    .field, .modal input, .modal select, .modal textarea {
+      width: 100%; border: 1px solid var(--border); background: var(--panel-solid); color: var(--text);
+      border-radius: 14px; padding: 12px 13px; outline: none;
+    }
+    textarea { resize: vertical; min-height: 92px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
+    th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    td { font-size: 14px; }
+    .title-cell { font-weight: 850; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 850; border: 1px solid var(--border); white-space: nowrap; }
+    .p-critical { background: rgba(220,38,38,.12); color: #ef4444; }
+    .p-high { background: rgba(245,158,11,.14); color: #d97706; }
+    .p-medium { background: rgba(37,99,235,.12); color: var(--primary); }
+    .p-low { background: rgba(22,163,74,.12); color: #16a34a; }
+    .s-completed { background: rgba(22,163,74,.12); color: #16a34a; }
+    .s-overdue { background: rgba(220,38,38,.12); color: #ef4444; }
+    .s-waiting { background: rgba(245,158,11,.14); color: #d97706; }
+
+    .views { display: none; }
+    .views.active { display: block; }
+
+    .kanban { display: grid; grid-template-columns: repeat(4, minmax(240px,1fr)); gap: 16px; overflow-x: auto; padding-bottom: 10px; }
+    .lane { background: rgba(148,163,184,.10); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-height: 420px; }
+    .lane h3 { margin: 4px 4px 14px; font-size: 15px; display: flex; justify-content: space-between; }
+    .task-card { background: var(--panel-solid); border: 1px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 12px; cursor: grab; box-shadow: 0 8px 18px rgba(15,23,42,.05); }
+    .task-card h4 { margin: 0 0 8px; font-size: 14px; }
+    .task-card p { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+    .day { min-height: 115px; background: var(--panel-solid); border: 1px solid var(--border); border-radius: 18px; padding: 10px; }
+    .day .num { color: var(--muted); font-size: 12px; font-weight: 900; margin-bottom: 7px; }
+    .mini-task { background: rgba(37,99,235,.10); color: var(--primary); padding: 5px 7px; border-radius: 9px; font-size: 11px; font-weight: 800; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .reports-grid { grid-template-columns: 1.2fr .8fr; }
+    .progress-bar { height: 12px; background: rgba(148,163,184,.20); border-radius: 999px; overflow: hidden; }
+    .progress-bar span { display: block; height: 100%; background: linear-gradient(135deg, var(--primary), var(--success)); border-radius: 999px; }
+    .check-progress { margin-top: 9px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .check-progress .progress-bar { flex: 1; height: 8px; }
+    .checklist-preview { display: grid; gap: 6px; margin-top: 10px; }
+    .check-item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .check-item input { width: 15px; height: 15px; accent-color: var(--success); }
+    .check-item.done span { text-decoration: line-through; opacity: .7; }
+    .checklist-note { font-size: 11px; color: var(--muted); margin-top: 6px; font-weight: 650; }
+    .category-list { display: grid; gap: 12px; }
+    .category-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.55); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 30; }
+    .modal-backdrop.show { display: flex; }
+    .modal { width: min(820px, 100%); max-height: 92vh; overflow-y: auto; background: var(--panel-solid); color: var(--text); border-radius: 26px; padding: 22px; box-shadow: 0 30px 90px rgba(0,0,0,.35); border: 1px solid var(--border); }
+    .modal-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 16px; }
+    .modal-head h3 { margin: 0; font-size: 22px; letter-spacing: -0.04em; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: grid; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 850; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+    .log-entry { display: grid; grid-template-columns: 120px 1fr auto; gap: 14px; align-items: start; border-bottom: 1px solid var(--border); padding: 13px 0; }
+    .log-entry strong { font-size: 13px; }
+    .log-entry p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .hide { display: none !important; }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .nav { grid-template-columns: repeat(4, 1fr); }
+      .sidebar-card { display: none; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .reports-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      main { padding: 18px; }
+      header { flex-direction: column; align-items: stretch; }
+      .actions { justify-content: stretch; }
+      .actions .btn { flex: 1; }
+      .nav { grid-template-columns: repeat(2, 1fr); }
+      .stats { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .calendar { grid-template-columns: repeat(2, 1fr); }
+      .log-entry { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      aside, header .actions, .toolbar, .row-actions, .modal-backdrop { display: none !important; }
+      .app { display: block; }
+      body { background: white; color: black; }
+      .card { box-shadow: none; border: 1px solid #ddd; }
+      main { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" data-theme="light" id="appRoot">
+    <aside>
+      <div class="brand">
+        <div class="logo">TF</div>
+        <div>
+          <h1>TaskFlow Pro</h1>
+          <p>Work Performance Tracker</p>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="active" data-view="dashboard">📊 Dashboard</button>
+        <button data-view="tasks">✅ Tasks</button>
+        <button data-view="kanban">🧩 Kanban</button>
+        <button data-view="calendar">📅 Calendar</button>
+        <button data-view="dailylog">📝 Daily Log</button>
+        <button data-view="reports">📈 Reports</button>
+        <button data-view="contacts">🏢 Contacts</button>
+        <button data-view="settings">⚙️ Settings</button>
+      </div>
+      <div class="sidebar-card">
+        <h3>Smart Focus</h3>
+        <p>Tasks waiting more than 3 days and overdue items are highlighted automatically to support faster follow-up.</p>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="headline">
+          <h2 id="pageTitle">Dashboard</h2>
+          <p id="pageSubtitle">Track tasks, approvals, vendors, reports, emails and personal follow-ups.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="themeBtn">🌙 Dark</button>
+          <button class="btn" onclick="exportExcel()">Export CSV</button>
+          <button class="btn" onclick="exportBackup()">Backup JSON</button>
+          <button class="btn primary" onclick="openTaskModal()">+ New Task</button>
+        </div>
+      </header>
+
+      <section class="views active" id="dashboard">
+        <div class="grid stats">
+          <div class="card stat"><div class="label">Total Tasks</div><div class="value" id="statTotal">0</div><div class="hint">All active records</div></div>
+          <div class="card stat"><div class="label">Due Today</div><div class="value" id="statToday">0</div><div class="hint">Needs attention</div></div>
+          <div class="card stat"><div class="label">Overdue</div><div class="value" id="statOverdue">0</div><div class="hint">Crossed due date</div></div>
+          <div class="card stat"><div class="label">Waiting</div><div class="value" id="statWaiting">0</div><div class="hint">Vendor/client/approval</div></div>
+          <div class="card stat"><div class="label">Completed</div><div class="value" id="statCompleted">0</div><div class="hint">Closed tasks</div></div>
+        </div>
+        <div class="grid reports-grid" style="margin-top:18px;">
+          <div class="card">
+            <h3>Priority Attention</h3>
+            <div class="table-wrap"><table><thead><tr><th>Task</th><th>Category</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead><tbody id="priorityBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>Completion Rate</h3>
+            <div class="progress-bar"><span id="completionBar" style="width:0%"></span></div>
+            <p class="sub" id="completionText">0% completed</p>
+            <h3 style="margin-top:24px;">Next 7 Days</h3>
+            <div id="upcomingList" class="category-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="views" id="tasks">
+        <div class="card">
+          <div class="toolbar">
+            <input class="field" id="searchInput" placeholder="Search task, vendor, tenant, location, remarks..." />
+            <select class="field" id="filterCategory"><option value="">All Categories</option></select>
+            <select class="field" id="filterStatus"><option value="">All Status</option></select>
+            <select class="field" id="filterPriority"><option value="">All Priority</option></select>
+            <select class="field" id="filterDue"><option value="">All Dates</option><option value="today">Due Today</option><option value="overdue">Overdue</option><option value="week">Next 7 Days</option></select>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Task</th><th>Category</th><th>Related To</th><th>Due Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody id="taskBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="views" id="kanban"><div class="kanban" id="kanbanBoard"></div></section>
+
+      <section class="views" id="calendar">
+        <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button class="btn" onclick="changeMonth(-1)">← Previous</button>
+          <h3 id="monthTitle" style="margin:0"></h3>
+          <button class="btn" onclick="changeMonth(1)">Next →</button>
+        </div>
+        <div class="calendar" id="calendarGrid"></div>
+      </section>
+
+      <section class="views" id="dailylog">
+        <div class="grid reports-grid">
+          <div class="card">
+            <h3>Add Daily Log</h3>
+            <div class="form-grid">
+              <label>Date<input id="logDate" type="date"></label>
+              <label>Time<input id="logTime" type="time"></label>
+              <label class="full">Note<textarea id="logText" placeholder="Example: Vendor visited site and quotation requested..."></textarea></label>
+            </div>
+            <div class="modal-actions"><button class="btn primary" onclick="addLog()">Add Log</button></div>
+          </div>
+          <div class="card">
+            <h3>Today Summary</h3>
+            <p class="sub">Use this section to record important daily updates. These notes can support reports and email summaries.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px;"><h3>Log History</h3><div id="logList"></div></div>
+      </section>
+
+      <section class="views" id="reports">
+        <div class="grid reports-grid">
+          <div class="card">
+            <h3>Category Performance</h3>
+            <div id="categoryReport" class="category-list"></div>
+          </div>
+          <div class="card">
+            <h3>Quick Reports</h3>
+            <button class="btn" onclick="copyWeeklyReport()" style="width:100%;margin-bottom:10px;">Copy Weekly Pending Report</button>
+            <button class="btn" onclick="copyEmailDraft()" style="width:100%;margin-bottom:10px;">Copy Follow-up Email Draft</button>
+            <button class="btn" onclick="window.print()" style="width:100%;">Print / Save as PDF</button>
+            <p class="sub">Copied reports can be pasted into email, Word, or WhatsApp.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="views" id="contacts">
+        <div class="grid reports-grid">
+          <div class="card">
+            <h3>Add Contact</h3>
+            <div class="form-grid">
+              <label>Type<select id="contactType"><option>Vendor</option><option>Tenant</option><option>Client</option><option>Internal</option></select></label>
+              <label>Name<input id="contactName" placeholder="Company / Person name"></label>
+              <label>Email<input id="contactEmail" placeholder="email@example.com"></label>
+              <label>Phone<input id="contactPhone" placeholder="Phone number"></label>
+              <label class="full">Remarks<textarea id="contactRemarks" placeholder="Service type, office number, important notes..."></textarea></label>
+            </div>
+            <div class="modal-actions"><button class="btn primary" onclick="addContact()">Add Contact</button></div>
+          </div>
+          <div class="card">
+            <h3>Saved Contacts</h3>
+            <div id="contactList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="views" id="settings">
+        <div class="grid reports-grid">
+          <div class="card">
+            <h3>Supabase Cloud Sync</h3>
+            <p class="sub">Enter your Supabase Project URL and anon public key, then log in. Your tasks, checklists, contacts and daily logs will sync to your Supabase account.</p>
+            <div class="form-grid" style="margin-top:14px;">
+              <label class="full">Supabase Project URL<input id="supabaseUrl" placeholder="https://your-project.supabase.co"></label>
+              <label class="full">Supabase Anon Public Key<input id="supabaseKey" placeholder="eyJhbGciOi..."></label>
+              <label>Email<input id="loginEmail" type="email" placeholder="your@email.com"></label>
+              <label>Password<input id="loginPassword" type="password" placeholder="Password"></label>
+            </div>
+            <div class="actions" style="justify-content:flex-start;margin-top:12px;">
+              <button class="btn" onclick="saveSupabaseSettings()">Save Supabase Settings</button>
+              <button class="btn primary" onclick="loginSupabase()">Login</button>
+              <button class="btn" onclick="signupSupabase()">Create Account</button>
+              <button class="btn" onclick="logoutSupabase()">Logout</button>
+            </div>
+            <p class="sub" id="syncStatus" style="margin-top:12px;">Cloud sync is not connected.</p>
+          </div>
+          <div class="card">
+            <h3>Database SQL</h3>
+            <p class="sub">Run this once in Supabase SQL Editor before logging in.</p>
+            <button class="btn" onclick="copySupabaseSql()" style="width:100%;margin-bottom:10px;">Copy Supabase SQL</button>
+            <textarea id="supabaseSql" readonly style="min-height:230px;font-size:12px;"></textarea>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px;">
+          <h3>Local Backup</h3>
+          <p class="sub">A local browser backup is still kept. Use JSON backup/import if you need to move data manually.</p>
+          <div class="actions" style="justify-content:flex-start;margin-top:12px;">
+            <label class="btn">Import JSON<input type="file" id="importFile" accept="application/json" hidden></label>
+            <button class="btn danger" onclick="clearAllData()">Clear All Local Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">New Task</h3>
+        <button class="btn small" onclick="closeTaskModal()">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="full">Task Title<input id="taskTitle" placeholder="Example: Follow up with vendor for quotation"></label>
+        <label>Category<select id="taskCategory"></select></label>
+        <label>Priority<select id="taskPriority"></select></label>
+        <label>Status<select id="taskStatus"></select></label>
+        <label>Due Date<input id="taskDue" type="date"></label>
+        <label>Reminder Date<input id="taskReminder" type="date"></label>
+        <label>Related Vendor / Tenant / Person<input id="taskRelated" placeholder="Example: AG Melco / BLS / Mr. Venkat"></label>
+        <label>Location<input id="taskLocation" placeholder="Example: Basement / 3rd Floor / Office 333"></label>
+        <label>Assigned To<input id="taskAssigned" placeholder="Example: Habeeb / Vendor / Technician"></label>
+        <label>Reference No.<input id="taskRef" placeholder="MR / PO / SO / Report ref"></label>
+        <label class="full">Description<textarea id="taskDescription" placeholder="Enter full details..."></textarea></label>
+        <label class="full">Latest Update / Remarks<textarea id="taskRemarks" placeholder="Add progress update, follow-up notes, or closure remarks..."></textarea></label>
+        <label class="full">Checklist / File Names<textarea id="taskChecklist" placeholder="Enter one checklist item or file name per line. Example:
+Monthly KPI Report
+Attendance Report
+Utility Reading Report
+Final Consolidated Report"></textarea><span class="checklist-note">Tip: create one main task such as Monthly Report, then list every required file here. Tick them from the task list as each file is completed.</span></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeTaskModal()">Cancel</button>
+        <button class="btn primary" onclick="saveTask()">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const CATEGORIES = ["Vendor Follow-up", "Approvals", "Reports", "Emails", "Inspections", "Payments / Invoices", "Meetings / MOM", "Client / Landlord Requests", "Procurement", "Personal Tasks"];
+    const STATUSES = ["Not Started", "In Progress", "Waiting for Vendor", "Waiting for Client", "Waiting for Approval", "On Hold", "Completed", "Cancelled"];
+    const PRIORITIES = ["Critical", "High", "Medium", "Low"];
+    const KANBAN_LANES = ["Not Started", "In Progress", "Waiting", "Completed"];
+
+    let tasks = JSON.parse(localStorage.getItem("tf_tasks") || "[]");
+    let logs = JSON.parse(localStorage.getItem("tf_logs") || "[]");
+    let contacts = JSON.parse(localStorage.getItem("tf_contacts") || "[]");
+    let editingId = null;
+    let calendarDate = new Date();
+    let supabaseClient = null;
+    let currentUser = null;
+    let syncTimer = null;
+    let isCloudLoading = false;
+    const SUPABASE_SQL = `create table if not exists public.tf_tasks (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.tf_logs (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.tf_contacts (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.tf_tasks enable row level security;
+alter table public.tf_logs enable row level security;
+alter table public.tf_contacts enable row level security;
+
+create policy "Users can manage own tasks" on public.tf_tasks
+for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "Users can manage own logs" on public.tf_logs
+for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "Users can manage own contacts" on public.tf_contacts
+for all using (auth.uid() = user_id) with check (auth.uid() = user_id);`;
+
+    const $ = id => document.getElementById(id);
+    const todayStr = () => new Date().toISOString().slice(0,10);
+    const saveAll = () => {
+      localStorage.setItem("tf_tasks", JSON.stringify(tasks));
+      localStorage.setItem("tf_logs", JSON.stringify(logs));
+      localStorage.setItem("tf_contacts", JSON.stringify(contacts));
+      scheduleCloudSync();
+    };
+
+    async function init() {
+      populateOptions();
+      setupNavigation();
+      setupFilters();
+      setupTheme();
+      setupImport();
+      $("supabaseSql").value = SUPABASE_SQL;
+      $("logDate").value = todayStr();
+      const now = new Date();
+      $("logTime").value = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+      await initSupabaseFromSavedConfig();
+      renderAll();
+    }
+
+    function populateOptions() {
+      const fill = (el, arr, withAll=false) => {
+        if (!withAll) el.innerHTML = "";
+        arr.forEach(v => el.insertAdjacentHTML("beforeend", `<option value="${v}">${v}</option>`));
+      };
+      fill($("taskCategory"), CATEGORIES); fill($("taskPriority"), PRIORITIES); fill($("taskStatus"), STATUSES);
+      fill($("filterCategory"), CATEGORIES, true); fill($("filterStatus"), STATUSES, true); fill($("filterPriority"), PRIORITIES, true);
+    }
+
+    function setupNavigation() {
+      document.querySelectorAll(".nav button").forEach(btn => btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".views").forEach(v => v.classList.remove("active"));
+        $(btn.dataset.view).classList.add("active");
+        const titles = {
+          dashboard:["Dashboard","Track tasks, approvals, vendors, reports, emails and personal follow-ups."],
+          tasks:["Tasks","Search, filter, update and close your work items."],
+          kanban:["Kanban Board","Move tasks visually between work stages."],
+          calendar:["Calendar","Review task deadlines by month."],
+          dailylog:["Daily Log","Record daily site/work updates quickly."],
+          reports:["Reports","Monitor performance and copy quick summaries."],
+          contacts:["Contacts","Save vendors, tenants, clients and internal contacts."],
+          settings:["Settings","Backup, import, and manage local data."]
+        };
+        $("pageTitle").textContent = titles[btn.dataset.view][0];
+        $("pageSubtitle").textContent = titles[btn.dataset.view][1];
+      }));
+    }
+
+    function setupFilters() {
+      ["searchInput","filterCategory","filterStatus","filterPriority","filterDue"].forEach(id => $(id).addEventListener("input", renderTasks));
+    }
+
+    function setupTheme() {
+      const savedTheme = localStorage.getItem("tf_theme") || "light";
+      $("appRoot").dataset.theme = savedTheme;
+      $("themeBtn").textContent = savedTheme === "dark" ? "☀️ Light" : "🌙 Dark";
+      $("themeBtn").onclick = () => {
+        const next = $("appRoot").dataset.theme === "dark" ? "light" : "dark";
+        $("appRoot").dataset.theme = next; localStorage.setItem("tf_theme", next);
+        $("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+      };
+    }
+
+    function createSupabaseClient() {
+      const url = localStorage.getItem("tf_supabase_url") || "";
+      const key = localStorage.getItem("tf_supabase_key") || "";
+      if (!url || !key || !window.supabase) return null;
+      return window.supabase.createClient(url, key);
+    }
+
+    function updateSyncStatus(message, error=false) {
+      const el = $("syncStatus");
+      if (!el) return;
+      el.textContent = message;
+      el.style.color = error ? "var(--danger)" : "var(--muted)";
+    }
+
+    async function initSupabaseFromSavedConfig() {
+      $("supabaseUrl").value = localStorage.getItem("tf_supabase_url") || "";
+      $("supabaseKey").value = localStorage.getItem("tf_supabase_key") || "";
+      supabaseClient = createSupabaseClient();
+      if (!supabaseClient) { updateSyncStatus("Cloud sync is not connected."); return; }
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data?.session?.user || null;
+      if (currentUser) {
+        updateSyncStatus("Connected. Loading cloud data...");
+        await loadDataFromSupabase();
+      } else {
+        updateSyncStatus("Supabase settings saved. Please log in to sync.");
+      }
+    }
+
+    async function saveSupabaseSettings() {
+      const url = $("supabaseUrl").value.trim();
+      const key = $("supabaseKey").value.trim();
+      if (!url || !key) { alert("Please enter Supabase URL and anon key."); return; }
+      localStorage.setItem("tf_supabase_url", url);
+      localStorage.setItem("tf_supabase_key", key);
+      supabaseClient = createSupabaseClient();
+      updateSyncStatus("Supabase settings saved. Please log in to start sync.");
+    }
+
+    async function signupSupabase() {
+      await saveSupabaseSettings();
+      if (!supabaseClient) return;
+      const email = $("loginEmail").value.trim();
+      const password = $("loginPassword").value;
+      if (!email || !password) { alert("Please enter email and password."); return; }
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) { updateSyncStatus(error.message, true); alert(error.message); return; }
+      currentUser = data?.user || null;
+      updateSyncStatus("Account created. If email confirmation is enabled, confirm your email before login.");
+    }
+
+    async function loginSupabase() {
+      await saveSupabaseSettings();
+      if (!supabaseClient) return;
+      const email = $("loginEmail").value.trim();
+      const password = $("loginPassword").value;
+      if (!email || !password) { alert("Please enter email and password."); return; }
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) { updateSyncStatus(error.message, true); alert(error.message); return; }
+      currentUser = data.user;
+      updateSyncStatus("Logged in. Loading cloud data...");
+      await loadDataFromSupabase();
+      renderAll();
+    }
+
+    async function logoutSupabase() {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      currentUser = null;
+      updateSyncStatus("Logged out. App is using local browser data only.");
+    }
+
+    async function loadDataFromSupabase() {
+      if (!supabaseClient || !currentUser) return;
+      isCloudLoading = true;
+      try {
+        const [taskRes, logRes, contactRes] = await Promise.all([
+          supabaseClient.from("tf_tasks").select("data").order("updated_at", { ascending:false }),
+          supabaseClient.from("tf_logs").select("data").order("updated_at", { ascending:false }),
+          supabaseClient.from("tf_contacts").select("data").order("updated_at", { ascending:false })
+        ]);
+        const error = taskRes.error || logRes.error || contactRes.error;
+        if (error) throw error;
+        tasks = (taskRes.data || []).map(r => r.data);
+        logs = (logRes.data || []).map(r => r.data);
+        contacts = (contactRes.data || []).map(r => r.data);
+        localStorage.setItem("tf_tasks", JSON.stringify(tasks));
+        localStorage.setItem("tf_logs", JSON.stringify(logs));
+        localStorage.setItem("tf_contacts", JSON.stringify(contacts));
+        updateSyncStatus(`Connected as ${currentUser.email}. Cloud data loaded.`);
+      } catch (err) {
+        updateSyncStatus("Cloud load failed: " + err.message, true);
+      } finally { isCloudLoading = false; }
+    }
+
+    function scheduleCloudSync() {
+      if (isCloudLoading || !supabaseClient || !currentUser) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(syncAllToSupabase, 700);
+    }
+
+    async function replaceTable(table, rows) {
+      const del = await supabaseClient.from(table).delete().eq("user_id", currentUser.id);
+      if (del.error) throw del.error;
+      if (!rows.length) return;
+      const payload = rows.map(item => ({ id: item.id, user_id: currentUser.id, data: item, updated_at: item.updatedAt || new Date().toISOString() }));
+      const ins = await supabaseClient.from(table).insert(payload);
+      if (ins.error) throw ins.error;
+    }
+
+    async function syncAllToSupabase() {
+      if (!supabaseClient || !currentUser) return;
+      try {
+        updateSyncStatus("Syncing to Supabase...");
+        await replaceTable("tf_tasks", tasks);
+        await replaceTable("tf_logs", logs);
+        await replaceTable("tf_contacts", contacts);
+        updateSyncStatus(`Synced to Supabase at ${new Date().toLocaleTimeString()}.`);
+      } catch (err) {
+        updateSyncStatus("Cloud sync failed: " + err.message, true);
+      }
+    }
+
+    function copySupabaseSql() {
+      navigator.clipboard.writeText(SUPABASE_SQL);
+      alert("Supabase SQL copied.");
+    }
+
+    function openTaskModal(id=null) {
+      editingId = id;
+      $("modalTitle").textContent = id ? "Edit Task" : "New Task";
+      const t = tasks.find(x => x.id === id) || {};
+      $("taskTitle").value = t.title || "";
+      $("taskCategory").value = t.category || CATEGORIES[0];
+      $("taskPriority").value = t.priority || "Medium";
+      $("taskStatus").value = t.status || "Not Started";
+      $("taskDue").value = t.due || "";
+      $("taskReminder").value = t.reminder || "";
+      $("taskRelated").value = t.related || "";
+      $("taskLocation").value = t.location || "";
+      $("taskAssigned").value = t.assigned || "";
+      $("taskRef").value = t.ref || "";
+      $("taskDescription").value = t.description || "";
+      $("taskRemarks").value = t.remarks || "";
+      $("taskChecklist").value = (t.checklist || []).map(i => i.text).join("\n");
+      $("taskModal").classList.add("show");
+    }
+    function closeTaskModal() { $("taskModal").classList.remove("show"); editingId = null; }
+
+    function saveTask() {
+      if (!$("taskTitle").value.trim()) { alert("Please enter task title."); return; }
+      const existingTask = tasks.find(t => t.id === editingId) || {};
+      const existingByText = new Map((existingTask.checklist || []).map(i => [i.text.trim().toLowerCase(), i]));
+      const checklist = $("taskChecklist").value.split("\n").map(x => x.trim()).filter(Boolean).map(text => {
+        const old = existingByText.get(text.toLowerCase());
+        return { id: old?.id || crypto.randomUUID(), text, done: Boolean(old?.done) };
+      });
+      let selectedStatus = $("taskStatus").value;
+      if (checklist.length && checklist.every(i => i.done)) selectedStatus = "Completed";
+      const data = {
+        title: $("taskTitle").value.trim(), category: $("taskCategory").value, priority: $("taskPriority").value,
+        status: selectedStatus, due: $("taskDue").value, reminder: $("taskReminder").value,
+        related: $("taskRelated").value.trim(), location: $("taskLocation").value.trim(), assigned: $("taskAssigned").value.trim(),
+        ref: $("taskRef").value.trim(), description: $("taskDescription").value.trim(), remarks: $("taskRemarks").value.trim(), checklist,
+        updatedAt: new Date().toISOString()
+      };
+      if (editingId) tasks = tasks.map(t => t.id === editingId ? {...t, ...data} : t);
+      else tasks.unshift({id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...data});
+      saveAll(); closeTaskModal(); renderAll();
+    }
+
+    function deleteTask(id) {
+      if (!confirm("Delete this task?")) return;
+      tasks = tasks.filter(t => t.id !== id); saveAll(); renderAll();
+    }
+    function setTaskStatus(id, status) {
+      tasks = tasks.map(t => t.id === id ? {...t, status, updatedAt: new Date().toISOString()} : t); saveAll(); renderAll();
+    }
+
+    function checklistStats(t) {
+      const list = t.checklist || [];
+      const done = list.filter(i => i.done).length;
+      const pct = list.length ? Math.round(done / list.length * 100) : 0;
+      return {total: list.length, done, pct};
+    }
+    function checklistProgressHtml(t) {
+      const s = checklistStats(t);
+      if (!s.total) return "";
+      return `<div class="check-progress"><span>${s.done}/${s.total}</span><div class="progress-bar"><span style="width:${s.pct}%"></span></div></div>`;
+    }
+    function checklistPreviewHtml(t, limit=5) {
+      const list = t.checklist || [];
+      if (!list.length) return "";
+      const shown = list.slice(0, limit).map(i => `<label class="check-item ${i.done ? 'done' : ''}" onclick="event.stopPropagation()"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="toggleChecklistItem('${t.id}','${i.id}', this.checked)"><span>${safe(i.text)}</span></label>`).join("");
+      const more = list.length > limit ? `<div class="sub">+${list.length - limit} more checklist items</div>` : "";
+      return `<div class="checklist-preview">${shown}${more}</div>`;
+    }
+    function toggleChecklistItem(taskId, itemId, done) {
+      tasks = tasks.map(t => {
+        if (t.id !== taskId) return t;
+        const checklist = (t.checklist || []).map(i => i.id === itemId ? {...i, done} : i);
+        let status = t.status;
+        if (checklist.length && checklist.every(i => i.done)) status = "Completed";
+        else if (t.status === "Completed") status = "In Progress";
+        return {...t, checklist, status, updatedAt: new Date().toISOString()};
+      });
+      saveAll(); renderAll();
+    }
+
+    function isOverdue(t) { return t.due && t.status !== "Completed" && t.status !== "Cancelled" && t.due < todayStr(); }
+    function isToday(t) { return t.due === todayStr() && t.status !== "Completed" && t.status !== "Cancelled"; }
+    function isWeek(t) {
+      if (!t.due) return false;
+      const d = new Date(t.due + "T00:00:00"); const now = new Date(todayStr()+"T00:00:00"); const next = new Date(now); next.setDate(now.getDate()+7);
+      return d >= now && d <= next;
+    }
+    function waitingStatus(s) { return ["Waiting for Vendor", "Waiting for Client", "Waiting for Approval", "On Hold"].includes(s); }
+    function statusClass(t) { if (isOverdue(t)) return "s-overdue"; if (t.status === "Completed") return "s-completed"; if (waitingStatus(t.status)) return "s-waiting"; return ""; }
+    function priorityClass(p) { return "p-" + p.toLowerCase(); }
+    function safe(s) { return String(s||"").replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+
+    function filteredTasks() {
+      const q = $("searchInput")?.value?.toLowerCase() || "";
+      const cat = $("filterCategory")?.value || ""; const st = $("filterStatus")?.value || ""; const pr = $("filterPriority")?.value || ""; const due = $("filterDue")?.value || "";
+      return tasks.filter(t => {
+        const checklistText = (t.checklist || []).map(i => i.text).join(" ");
+        const text = (Object.values(t).join(" ") + " " + checklistText).toLowerCase();
+        if (q && !text.includes(q)) return false;
+        if (cat && t.category !== cat) return false; if (st && t.status !== st) return false; if (pr && t.priority !== pr) return false;
+        if (due === "today" && !isToday(t)) return false; if (due === "overdue" && !isOverdue(t)) return false; if (due === "week" && !isWeek(t)) return false;
+        return true;
+      });
+    }
+
+    function renderTasks() {
+      const rows = filteredTasks().map(t => `<tr>
+        <td><div class="title-cell">${safe(t.title)}</div><div class="sub">${safe(t.description).slice(0,110)}${t.description?.length>110?'...':''}</div>${checklistProgressHtml(t)}${checklistPreviewHtml(t)}</td>
+        <td>${safe(t.category)}</td><td>${safe(t.related || '-')}<div class="sub">${safe(t.location || '')}</div></td>
+        <td>${t.due || '-'}${isOverdue(t)?'<div class="pill s-overdue" style="margin-top:6px">Overdue</div>':''}</td>
+        <td><span class="pill ${priorityClass(t.priority)}">${safe(t.priority)}</span></td>
+        <td><span class="pill ${statusClass(t)}">${safe(isOverdue(t)?'Overdue':t.status)}</span></td>
+        <td class="row-actions"><button class="btn small" onclick="openTaskModal('${t.id}')">Edit</button> <button class="btn small" onclick="setTaskStatus('${t.id}','Completed')">Done</button> <button class="btn small danger" onclick="deleteTask('${t.id}')">Delete</button></td>
+      </tr>`).join("");
+      $("taskBody").innerHTML = rows || `<tr><td colspan="7" class="empty">No tasks found. Add your first task.</td></tr>`;
+    }
+
+    function renderDashboard() {
+      const active = tasks.filter(t => t.status !== "Cancelled");
+      $("statTotal").textContent = active.length;
+      $("statToday").textContent = active.filter(isToday).length;
+      $("statOverdue").textContent = active.filter(isOverdue).length;
+      $("statWaiting").textContent = active.filter(t => waitingStatus(t.status)).length;
+      $("statCompleted").textContent = active.filter(t => t.status === "Completed").length;
+      const completed = active.filter(t => t.status === "Completed").length;
+      const pct = active.length ? Math.round((completed/active.length)*100) : 0;
+      $("completionBar").style.width = pct + "%"; $("completionText").textContent = `${pct}% completed (${completed} of ${active.length})`;
+
+      const priority = active.filter(t => t.status !== "Completed").sort((a,b) => {
+        const pr = {Critical:0, High:1, Medium:2, Low:3}; return (isOverdue(b)-isOverdue(a)) || pr[a.priority]-pr[b.priority] || (a.due||'9999').localeCompare(b.due||'9999');
+      }).slice(0,8);
+      $("priorityBody").innerHTML = priority.map(t => `<tr><td><div class="title-cell">${safe(t.title)}</div>${checklistProgressHtml(t)}</td><td>${safe(t.category)}</td><td>${t.due||'-'}</td><td><span class="pill ${priorityClass(t.priority)}">${t.priority}</span></td><td><span class="pill ${statusClass(t)}">${isOverdue(t)?'Overdue':t.status}</span></td></tr>`).join("") || `<tr><td colspan="5" class="empty">No pending priority tasks.</td></tr>`;
+      const upcoming = active.filter(isWeek).sort((a,b) => a.due.localeCompare(b.due)).slice(0,7);
+      $("upcomingList").innerHTML = upcoming.map(t => `<div class="category-row"><div><strong>${safe(t.title)}</strong><div class="sub">${safe(t.category)} · ${t.due}</div></div><span class="pill ${priorityClass(t.priority)}">${t.priority}</span></div>`).join("") || `<p class="sub">No upcoming tasks in the next 7 days.</p>`;
+    }
+
+    function renderKanban() {
+      const group = lane => tasks.filter(t => {
+        if (lane === "Waiting") return waitingStatus(t.status);
+        if (lane === "Completed") return t.status === "Completed";
+        return t.status === lane;
+      });
+      $("kanbanBoard").innerHTML = KANBAN_LANES.map(lane => `<div class="lane" ondragover="event.preventDefault()" ondrop="dropTask(event,'${lane}')"><h3>${lane}<span>${group(lane).length}</span></h3>${group(lane).map(t => `<div class="task-card" draggable="true" ondragstart="dragTask(event,'${t.id}')"><h4>${safe(t.title)}</h4><span class="pill ${priorityClass(t.priority)}">${t.priority}</span><p>${safe(t.category)} · Due: ${t.due || '-'}</p><p>${safe(t.related || '')}</p>${checklistProgressHtml(t)}</div>`).join("")}</div>`).join("");
+    }
+    function dragTask(e,id){ e.dataTransfer.setData("text/plain", id); }
+    function dropTask(e,lane){ const id = e.dataTransfer.getData("text/plain"); const newStatus = lane === "Waiting" ? "Waiting for Vendor" : lane; setTaskStatus(id,newStatus); }
+
+    function renderCalendar() {
+      const y = calendarDate.getFullYear(); const m = calendarDate.getMonth();
+      $("monthTitle").textContent = calendarDate.toLocaleString(undefined,{month:"long", year:"numeric"});
+      const first = new Date(y,m,1); const last = new Date(y,m+1,0); const days = [];
+      for (let i=0;i<first.getDay();i++) days.push(null);
+      for (let d=1; d<=last.getDate(); d++) days.push(new Date(y,m,d));
+      $("calendarGrid").innerHTML = days.map(d => {
+        if (!d) return `<div class="day" style="opacity:.35"></div>`;
+        const ds = d.toISOString().slice(0,10); const dayTasks = tasks.filter(t => t.due === ds);
+        return `<div class="day"><div class="num">${d.getDate()}</div>${dayTasks.map(t => `<div class="mini-task" title="${safe(t.title)}">${safe(t.title)}</div>`).join("")}</div>`;
+      }).join("");
+    }
+    function changeMonth(n){ calendarDate.setMonth(calendarDate.getMonth()+n); renderCalendar(); }
+
+    function addLog(){
+      if (!$("logText").value.trim()) { alert("Please enter log note."); return; }
+      logs.unshift({id: crypto.randomUUID(), date: $("logDate").value || todayStr(), time: $("logTime").value || "", text: $("logText").value.trim()});
+      $("logText").value = ""; saveAll(); renderLogs();
+    }
+    function deleteLog(id){ logs = logs.filter(l => l.id !== id); saveAll(); renderLogs(); }
+    function renderLogs(){
+      $("logList").innerHTML = logs.map(l => `<div class="log-entry"><strong>${safe(l.date)}<br><span class="sub">${safe(l.time)}</span></strong><p>${safe(l.text)}</p><button class="btn small danger" onclick="deleteLog('${l.id}')">Delete</button></div>`).join("") || `<div class="empty">No daily logs yet.</div>`;
+    }
+
+    function addContact(){
+      if (!$("contactName").value.trim()) { alert("Please enter contact name."); return; }
+      contacts.unshift({id: crypto.randomUUID(), type: $("contactType").value, name: $("contactName").value.trim(), email: $("contactEmail").value.trim(), phone: $("contactPhone").value.trim(), remarks: $("contactRemarks").value.trim()});
+      ["contactName","contactEmail","contactPhone","contactRemarks"].forEach(id => $(id).value=""); saveAll(); renderContacts();
+    }
+    function deleteContact(id){ contacts = contacts.filter(c => c.id !== id); saveAll(); renderContacts(); }
+    function renderContacts(){
+      $("contactList").innerHTML = contacts.map(c => `<div class="task-card"><h4>${safe(c.name)} <span class="pill">${safe(c.type)}</span></h4><p>${safe(c.email)} ${c.phone ? ' · '+safe(c.phone) : ''}</p><p>${safe(c.remarks)}</p><button class="btn small danger" onclick="deleteContact('${c.id}')">Delete</button></div>`).join("") || `<div class="empty">No contacts saved.</div>`;
+    }
+
+    function renderReports(){
+      const html = CATEGORIES.map(cat => {
+        const total = tasks.filter(t => t.category === cat).length; const done = tasks.filter(t => t.category === cat && t.status === "Completed").length; const pct = total ? Math.round(done/total*100) : 0;
+        return `<div><div class="category-row"><strong>${cat}</strong><span>${done}/${total}</span></div><div class="progress-bar"><span style="width:${pct}%"></span></div></div>`;
+      }).join("");
+      $("categoryReport").innerHTML = html;
+    }
+
+    function copyWeeklyReport(){
+      const pending = tasks.filter(t => t.status !== "Completed" && t.status !== "Cancelled").sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+      const text = `Weekly Pending Task Report\n\nTotal Pending: ${pending.length}\nOverdue: ${pending.filter(isOverdue).length}\nWaiting: ${pending.filter(t=>waitingStatus(t.status)).length}\n\n` + pending.map((t,i)=>`${i+1}. ${t.title}\nCategory: ${t.category}\nPriority: ${t.priority}\nStatus: ${isOverdue(t)?'Overdue':t.status}\nDue Date: ${t.due || '-'}\nRelated To: ${t.related || '-'}\nRemarks: ${t.remarks || '-'}\n`).join("\n");
+      navigator.clipboard.writeText(text); alert("Weekly pending report copied.");
+    }
+    function copyEmailDraft(){
+      const pending = tasks.filter(t => t.status !== "Completed" && t.status !== "Cancelled").sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,8);
+      const text = `Dear Sir,\n\nPlease find below the current task follow-up summary for your reference.\n\n${pending.map((t,i)=>`${i+1}. ${t.title} - ${isOverdue(t)?'Overdue':t.status}, due date: ${t.due || '-'}, related to: ${t.related || '-'}.`).join("\n")}\n\nWe will continue to follow up and update accordingly.\n\nBest regards,\nHabeeb Meeran`;
+      navigator.clipboard.writeText(text); alert("Email draft copied.");
+    }
+
+    function exportBackup(){
+      const data = {tasks, logs, contacts, exportedAt: new Date().toISOString(), app:"TaskFlow Pro"};
+      downloadFile("taskflow_backup.json", JSON.stringify(data,null,2), "application/json");
+    }
+    function exportExcel(){
+      const headers = ["Title","Category","Priority","Status","Due Date","Reminder","Related To","Location","Assigned To","Reference","Description","Remarks","Checklist Progress","Checklist Items","Created At","Updated At"];
+      const rows = tasks.map(t => { const cs = checklistStats(t); return [t.title,t.category,t.priority,t.status,t.due,t.reminder,t.related,t.location,t.assigned,t.ref,t.description,t.remarks, cs.total ? `${cs.done}/${cs.total}` : "", (t.checklist||[]).map(i => `[${i.done?'x':' '}] ${i.text}`).join("; "), t.createdAt,t.updatedAt]; });
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+      downloadFile("taskflow_tasks.csv", csv, "text/csv");
+    }
+    function downloadFile(name, content, type){ const blob = new Blob([content], {type}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+
+    function setupImport(){
+      $("importFile").addEventListener("change", e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { try { const data = JSON.parse(reader.result); tasks = data.tasks || []; logs = data.logs || []; contacts = data.contacts || []; saveAll(); renderAll(); alert("Backup imported successfully."); } catch { alert("Invalid JSON backup file."); } };
+        reader.readAsText(file);
+      });
+    }
+    function clearAllData(){ if (!confirm("This will delete all local tasks, logs and contacts. Continue?")) return; tasks=[]; logs=[]; contacts=[]; saveAll(); renderAll(); }
+
+    function renderAll(){ renderDashboard(); renderTasks(); renderKanban(); renderCalendar(); renderLogs(); renderContacts(); renderReports(); }
+    init();
+  </script>
+</body>
+</html>
