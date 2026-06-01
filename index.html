@@ -151,6 +151,8 @@
     .check-item { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.35; }
     .check-item input { width: 15px; height: 15px; accent-color: var(--success); }
     .check-item.done span { text-decoration: line-through; opacity: .7; }
+    .show-checklist-btn { justify-self: start; border: 0; background: transparent; color: var(--primary); font-weight: 800; font-size: 12px; cursor: pointer; padding: 2px 0; }
+    .show-checklist-btn:hover { text-decoration: underline; }
     .checklist-note { font-size: 11px; color: var(--muted); margin-top: 6px; font-weight: 650; }
     .category-list { display: grid; gap: 12px; }
     .category-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
@@ -426,6 +428,7 @@ Final Consolidated Report"></textarea><span class="checklist-note">Tip: create o
     let logs = JSON.parse(localStorage.getItem("tf_logs") || "[]");
     let contacts = JSON.parse(localStorage.getItem("tf_contacts") || "[]");
     let editingId = null;
+    let expandedChecklists = new Set();
     let calendarDate = new Date();
     let supabaseClient = null;
     let currentUser = null;
@@ -725,9 +728,16 @@ for all using (auth.uid() = user_id) with check (auth.uid() = user_id);`;
     function checklistPreviewHtml(t, limit=5) {
       const list = t.checklist || [];
       if (!list.length) return "";
-      const shown = list.slice(0, limit).map(i => `<label class="check-item ${i.done ? 'done' : ''}" onclick="event.stopPropagation()"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="toggleChecklistItem('${t.id}','${i.id}', this.checked)"><span>${safe(i.text)}</span></label>`).join("");
-      const more = list.length > limit ? `<div class="sub">+${list.length - limit} more checklist items</div>` : "";
+      const expanded = expandedChecklists.has(t.id);
+      const visibleList = expanded ? list : list.slice(0, limit);
+      const shown = visibleList.map(i => `<label class="check-item ${i.done ? 'done' : ''}" onclick="event.stopPropagation()"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="toggleChecklistItem('${t.id}','${i.id}', this.checked)"><span>${safe(i.text)}</span></label>`).join("");
+      const more = list.length > limit ? `<button class="show-checklist-btn" type="button" onclick="event.stopPropagation(); toggleChecklistView('${t.id}')">${expanded ? 'Show less checklist items' : '+' + (list.length - limit) + ' more checklist items'}</button>` : "";
       return `<div class="checklist-preview">${shown}${more}</div>`;
+    }
+    function toggleChecklistView(taskId) {
+      if (expandedChecklists.has(taskId)) expandedChecklists.delete(taskId);
+      else expandedChecklists.add(taskId);
+      renderAll();
     }
     function toggleChecklistItem(taskId, itemId, done) {
       tasks = tasks.map(t => {
